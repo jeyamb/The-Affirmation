@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RUNNING</title>
+<body>
+<pre id="out"></pre>
+<script>
+// Self-test. Run with:  python tests/run.py
+const results = [];
+const ok = (name, cond, info='') => results.push((cond ? 'PASS ' : 'FAIL ') + name + (cond || !info ? '' : '  -> ' + info));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function frame(width, state, hash=''){
+  localStorage.setItem('affirmRead', JSON.stringify(state));
+  return new Promise(res => {
+    const f = document.createElement('iframe'); f.style.cssText = `width:${width}px;height:760px;border:0`; document.body.appendChild(f);
+    f.onload = async () => { const w = f.contentWindow; w.__errors = [];
+      w.addEventListener('error', e => w.__errors.push(e.message)); await sleep(300); res({f, w, d: f.contentDocument}); };
+    f.src = '../index.html' + hash;
+  });
+}
+const overflow = (d, width) => d.documentElement.scrollWidth > width + 1;
+async function run(){
+  const t0 = Date.now();
+  { // content and files
+    const {f, w} = await frame(412, {});
+    ok('52 weeks', w.WEEKS.length === 52, w.WEEKS.length);
+    for (const wk of w.WEEKS){
+      const bad = !wk.title.en || !wk.title.ta || !wk.lines.length || wk.lines.some(l => !l.en || !l.ta) || !wk.meaning.en || !wk.meaning.ta;
+      ok(`week ${wk.n}: text complete`, !bad);
+      const r = await fetch('../' + wk.poster, {method:'HEAD', cache:'no-store'}).catch(() => ({ok:false}));
+      ok(`week ${wk.n}: poster file`, r.ok, wk.poster);
+    }
+    f.remove();
+  }
+  for (const theme of ['light', 'dark']) for (const width of [360, 412, 820]) for (const lang of ['en', 'ta', 'both']) {
+    const {f, d, w} = await frame(width, {lang, theme, fs: width === 360 ? 26 : 20});
+    const probs = [];
+    if (overflow(d, width)) probs.push('home overflows');
+    if (d.querySelectorAll('.weeks a').length !== 52) probs.push('home list not 52');
+    for (let n = 1; n <= 52; n++){
+      w.location.hash = '#/week/' + n; await sleep(15);
+      if (overflow(d, width)) probs.push(`week ${n} overflows`);
+      if (d.querySelectorAll('.lines li').length !== w.WEEKS[n-1].lines.length) probs.push(`week ${n} lines`);
+      if (!d.querySelector('.meaning .' + (lang === 'ta' ? 'ta' : 'en'))) probs.push(`week ${n} meaning`);
+      if (lang !== 'ta' && d.querySelector('.lines [lang=ta]') && lang === 'en') probs.push(`week ${n} shows Tamil in English mode`);
+    }
+    ok(`all screens [${theme}, ${lang} @${width}]`, !probs.length && !w.__errors.length, probs.concat(w.__errors).slice(0, 5).join('; '));
+    f.remove();
+  }
+  { // controls and navigation
+    const {f, d, w} = await frame(412, {lang:'both'}, '#/week/1');
+    d.querySelector('[data-lang=ta]').click(); await sleep(30);
+    ok('language button switches to Tamil', !d.querySelector('.lines [lang=en]') && !!d.querySelector('.lines [lang=ta]'));
+    d.querySelector('[data-fs="2"]').click(); await sleep(30);
+    ok('text size saved', JSON.parse(w.localStorage.affirmRead).fs === 22);
+    d.querySelector('#theme').click(); await sleep(30);
+    ok('dark mode toggles', d.documentElement.dataset.theme === 'dark');
+    d.querySelector('a[rel=next]').click(); await sleep(50);
+    ok('next goes to week 2', w.location.hash === '#/week/2');
+        w.location.hash = '#/week/52'; await sleep(30);
+    ok('week 52 has no next link', !d.querySelector('a[rel=next]'));
+    const unnamed = [...d.querySelectorAll('button,a')].filter(b => !(b.getAttribute('aria-label') || b.textContent.trim() || (b.querySelector('img[alt]') || {}).alt));
+    ok('every button and link has a name', !unnamed.length);
+    f.remove();
+  }
+  const fails = results.filter(r => r.startsWith('FAIL'));
+  results.push(`\n${results.length - fails.length} passed, ${fails.length} failed in ${((Date.now()-t0)/1000).toFixed(1)}s`);
+  document.getElementById('out').textContent = results.join('\n');
+  document.title = fails.length ? 'FAILED' : 'PASSED';
+}
+run().catch(e => { document.getElementById('out').textContent = results.join('\n') + '\nCRASH ' + e.stack; document.title = 'FAILED'; });
+</script>
