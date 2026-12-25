@@ -1,4 +1,4 @@
-# 52 Affirmations · 52 உறுதிமொழிகள் (Read)
+# 52 Affirmations · 52 உறுதிமொழிகள் — The Affirmation
 
 A simple, offline reading app: one affirmation for each week of the year, in English and Tamil, with its poster and the meaning of the week.
 
