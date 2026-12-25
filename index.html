@@ -42,18 +42,19 @@ main{overflow-wrap:break-word;max-width:720px;margin:0 auto;padding:18px 18px ca
 /* home */
 .intro{color:var(--muted);margin:4px 0 18px}
 .intro p{margin:0}
+.intro .ta{font-size:1.04em}
 .weeks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .weeks a{display:flex;gap:14px;align-items:center;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .weeks .num{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-weight:700;font-size:17px}
 [data-theme=dark] .weeks .num{color:#15111b}
 .weeks .t{min-width:0}
 .weeks .t .en{font-size:1em;font-weight:700;line-height:1.35}
-.weeks .t .ta{font-size:.85em;color:var(--muted);line-height:1.6}
+.weeks .t .ta{font-size:.93em;color:var(--muted);line-height:1.6}
 
 /* week */
 .kicker{color:var(--gold);font-weight:700;font-size:.8em;letter-spacing:.04em;margin:0}
 h1{margin:4px 0 0;font-size:1.55em;line-height:1.25;color:var(--brand)}
-.subtitle{margin:2px 0 0;font-size:1.15em;font-weight:700;color:var(--brand)}
+.subtitle{margin:2px 0 0;font-size:1.22em;font-weight:700;color:var(--brand)}
 figure{margin:18px 0}
 figure img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);background:var(--card)}
 figure figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
@@ -65,11 +66,11 @@ section h2{margin:0 0 10px;font-size:.85em;letter-spacing:.05em;text-transform:u
 .lines li::before{content:counter(l);position:absolute;left:0;top:14px;width:24px;height:24px;border-radius:50%;background:var(--line);color:var(--muted);font:700 13px/24px var(--en);text-align:center}
 .lines li:first-child::before{top:4px}
 .lines p{margin:0}
-.lines .ta{font-size:.95em}
+.lines .ta{font-size:1.04em}
 .both .lines .ta{margin-top:6px;color:var(--muted)}
 .meaning p{margin:0 0 12px}
 .meaning p:last-of-type{margin-bottom:0}
-.meaning .ta{font-size:.95em}
+.meaning .ta{font-size:1.04em}
 .source{font-size:13px;color:var(--muted);margin-top:14px!important}
 .pager{display:flex;gap:10px;margin-top:22px}
 .pager a{flex:1;min-width:0;overflow-wrap:anywhere;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.8em;line-height:1.4}
@@ -125,6 +126,7 @@ function home(){
 
 function week(n){
   const w = WEEKS.find(x => x.n === n); if (!w) return home();
+  if (S.last !== n){ S.last = n; save(); }
   const prev = WEEKS.find(x => x.n === n - 1), next = WEEKS.find(x => x.n === n + 1);
   document.title = `${n}. ${w.title.en} · ${w.title.ta}`;
   const title = t => S.lang === 'ta' ? `<span class="ta" lang="ta">${esc(t.ta)}</span>` : `<span lang="en">${esc(t.en)}</span>`;
@@ -133,10 +135,6 @@ function week(n){
       <p class="kicker">${label('WEEK ' + n, 'வாரம் ' + n)}</p>
       ${S.lang !== 'ta' ? `<h1 class="en" lang="en">${esc(w.title.en)}</h1>` : `<h1 class="ta" lang="ta">${esc(w.title.ta)}</h1>`}
       ${S.lang === 'both' ? `<p class="subtitle ta" lang="ta">${esc(w.title.ta)}</p>` : ''}
-      <figure>
-        <a href="${w.poster}" target="_blank" rel="noopener"><img src="${w.poster}" width="1080" height="1440" alt="Week ${n} poster: ${esc(w.title.en)}" loading="lazy" decoding="async"></a>
-        <figcaption>${label('Tap the poster to open it full size', 'முழு அளவில் பார்க்க போஸ்டரைத் தொடுங்கள்')}</figcaption>
-      </figure>
       <section aria-labelledby="h-aff">
         <h2 id="h-aff">${label('Affirmation', 'உறுதிமொழி')}</h2>
         <ol class="lines">${w.lines.map(l => `<li>${en(l.en)}${ta(l.ta)}</li>`).join('')}</ol>
@@ -148,6 +146,10 @@ function week(n){
           ? label('Written in the spirit of Joseph Murphy’s teachings.', 'ஜோசப் மர்ஃபியின் போதனைகளின் உணர்வில் எழுதப்பட்டது.')
           : label('A summary in our own words of this week in Joseph Murphy’s book.', 'ஜோசப் மர்ஃபியின் நூலில் இந்த வாரத்தின், எங்கள் சொந்த வார்த்தைகளிலான சுருக்கம்.')}</p>
       </section>
+      <figure aria-label="${label('Poster', 'போஸ்டர்')}">
+        <a href="${w.poster}" target="_blank" rel="noopener"><img src="${w.poster}" width="1080" height="1440" alt="Week ${n} poster: ${esc(w.title.en)}" loading="lazy" decoding="async"></a>
+        <figcaption>${label('Tap the poster to open it full size', 'முழு அளவில் பார்க்க போஸ்டரைத் தொடுங்கள்')}</figcaption>
+      </figure>
       <nav class="pager" aria-label="${label('Weeks', 'வாரங்கள்')}">
         ${prev ? `<a href="#/week/${prev.n}" rel="prev"><small>← ${label('Week ' + prev.n, 'வாரம் ' + prev.n)}</small>${title(prev.title)}</a>` : '<span class="empty"></span>'}
         ${next ? `<a href="#/week/${next.n}" rel="next" class="next"><small>${label('Week ' + next.n, 'வாரம் ' + next.n)} →</small>${title(next.title)}</a>` : '<span class="empty"></span>'}
@@ -168,6 +170,7 @@ function render(){
 }
 
 addEventListener('hashchange', render);
+if (!location.hash && S.last) history.replaceState(null, '', '#/week/' + S.last);   // pick up where you left off
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.lang){ S.lang = b.dataset.lang; }
