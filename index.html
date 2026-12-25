@@ -13,9 +13,10 @@
 <style>
 :root{
   --bg:#fbf7f1; --card:#fff; --ink:#24192f; --muted:#5f5470; --line:#ebe2ee;
-  --brand:#4a1f6b; --gold:#b9822a; --fs:20px;
+  --brand:#4a1f6b; --gold:#8f5f14; --fs:20px;
   --en:'Noto Serif',Georgia,serif; --ta:'Noto Sans Tamil',system-ui,sans-serif;
 }
+[data-theme=sepia]{--bg:#f3e9d2;--card:#fbf4e4;--ink:#3a2c1c;--muted:#6b5840;--line:#e6d7b8;--brand:#4a1f6b;--gold:#8a5a12}
 [data-theme=dark]{--bg:#15111b;--card:#1f1828;--ink:#efe8f5;--muted:#b6a9c6;--line:#342a40;--brand:#d2aef0;--gold:#e0b35c}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -94,7 +95,7 @@ section h2{margin:0 0 10px;font-size:.85em;letter-spacing:.05em;text-transform:u
   <span class="ctl" role="group" aria-label="Text size">
     <button data-fs="-2" aria-label="Smaller text">A−</button><button data-fs="2" aria-label="Bigger text">A+</button>
   </span>
-  <span class="ctl"><button id="theme" aria-label="Dark mode" aria-pressed="false">☾</button></span>
+  <span class="ctl"><button id="theme" aria-label="Theme">☀</button></span>
 </header>
 <main id="main" tabindex="-1"></main>
 
@@ -103,6 +104,7 @@ section h2{margin:0 0 10px;font-size:.85em;letter-spacing:.05em;text-transform:u
 (() => {
 const KEY = 'affirmRead';
 const S = Object.assign({ lang:'both', fs:20, theme:'light' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+if (!['light','sepia','dark'].includes(S.theme)) S.theme = 'light';
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const main = document.getElementById('main');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -162,7 +164,8 @@ function render(){
   document.documentElement.dataset.theme = S.theme;
   document.documentElement.style.setProperty('--fs', S.fs + 'px');
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === S.lang));
-  const t = document.getElementById('theme'); t.setAttribute('aria-pressed', S.theme === 'dark'); t.textContent = S.theme === 'dark' ? '☀' : '☾';
+  const t = document.getElementById('theme'), TH = {light:['☀','Light'], sepia:['📜','Sepia'], dark:['☾','Dark']};
+  t.textContent = TH[S.theme][0]; t.setAttribute('aria-label', 'Theme: ' + TH[S.theme][1]); t.title = 'Theme: ' + TH[S.theme][1];
   const m = location.hash.match(/^#\/week\/(\d+)/);
   const route = m ? 'w' + m[1] : 'home';
   m ? week(+m[1]) : home();
@@ -175,7 +178,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.lang){ S.lang = b.dataset.lang; }
   else if (b.dataset.fs){ S.fs = Math.min(32, Math.max(14, S.fs + +b.dataset.fs)); }
-  else if (b.id === 'theme'){ S.theme = S.theme === 'dark' ? 'light' : 'dark'; }
+  else if (b.id === 'theme'){ S.theme = {light:'sepia', sepia:'dark', dark:'light'}[S.theme] || 'light'; }   // light → sepia → dark
   else return;
   save(); render();
 });
@@ -185,6 +188,17 @@ document.addEventListener('keydown', e => {        // arrow keys move between we
   const n = +m[1] + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
   if (n !== +m[1] && n >= 1 && n <= 52) location.hash = '#/week/' + n;
 });
+// Swipe left for the next week, right for the previous one (mostly-horizontal swipes only).
+let tx = null, ty = 0;
+main.addEventListener('touchstart', e => { if (e.touches.length === 1){ tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, {passive:true});
+main.addEventListener('touchend', e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  const m = location.hash.match(/^#\/week\/(\d+)/);
+  if (!m || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6 || getSelection().toString()) return;
+  const n = +m[1] + (dx < 0 ? 1 : -1);
+  if (n >= 1 && n <= 52) location.hash = '#/week/' + n;
+}, {passive:true});
 render();
 
 // Offline. New versions install quietly; a bar offers Refresh.
